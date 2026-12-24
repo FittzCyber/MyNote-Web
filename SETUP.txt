@@ -1,0 +1,63 @@
+MYNOTE — SETUP PERCUMA
+======================
+
+Apa yang ada:
+- PWA yang boleh dipasang pada Windows, iPhone dan Android
+- Login akaun sendiri (Firebase Authentication)
+- Nota, folder, carian, starred dan autosave
+- Data setiap akaun diasingkan menggunakan Firestore Security Rules
+
+PENTING:
+Aplikasi ini perlukan sambungan internet untuk sync cloud. Shell boleh dicache,
+tetapi offline editing/sync penuh belum dijamin dalam versi permulaan ini.
+Jangan masukkan maklumat sulit sehingga konfigurasi dan security rules diuji.
+
+LANGKAH 1 — CIPTA PROJEK FIREBASE
+1. Buka https://console.firebase.google.com/
+2. Klik Add project dan namakan projek, contohnya mynote-personal.
+3. Google Analytics boleh dimatikan untuk projek kecil ini.
+4. Selepas projek siap, pilih ikon Web (</>) untuk tambah Web App.
+5. Namakan app: MyNote. Register app.
+6. Firebase akan tunjuk firebaseConfig. Salin nilai apiKey, authDomain,
+   projectId, storageBucket, messagingSenderId dan appId.
+
+LANGKAH 2 — HIDUPKAN LOGIN
+1. Dalam Firebase, buka Build > Authentication.
+2. Klik Get started.
+3. Sign-in method > Email/Password.
+4. Enable Email/Password dan Save.
+
+LANGKAH 3 — CIPTA DATABASE
+1. Buka Build > Firestore Database.
+2. Klik Create database.
+3. Pilih production mode.
+4. Pilih lokasi yang dekat dengan Malaysia jika tersedia (contohnya asia-southeast1).
+5. Selepas database dibuat, buka tab Rules.
+6. Gantikan rules dengan kandungan fail firestore.rules dalam folder ini.
+7. Klik Publish.
+
+LANGKAH 4 — MASUKKAN CONFIG
+1. Buka app.js dengan Notepad.
+2. Cari bahagian const firebaseConfig.
+3. Gantikan semua nilai PASTE_... dengan nilai daripada Firebase.
+4. Save.
+
+LANGKAH 5 — HOSTING
+Untuk permulaan, paling mudah guna GitHub Pages:
+1. Cipta akaun GitHub jika belum ada.
+2. Cipta repository baru bernama mynote.
+3. Upload semua fail dalam folder ini (bukan folder MyNote itu sendiri).
+4. Repository Settings > Pages.
+5. Source: Deploy from a branch; pilih main dan / (root), Save.
+6. Tunggu sehingga GitHub Pages beri alamat laman web.
+7. Buka alamat itu. Pastikan Authentication dan Firestore berfungsi.
+
+PASANG PADA PERANTI
+- Windows: buka laman dalam Microsoft Edge/Chrome > menu Install this site as an app.
+- Android: buka laman dalam Chrome > menu > Install app / Add to Home screen.
+- iPhone: buka laman dalam Safari > Share > Add to Home Screen.
+
+NOTA
+- Firebase Spark mempunyai kuota percuma dan polisi boleh berubah.
+- Jangan aktifkan billing/upgrade plan jika mahu kekal pada pelan percuma.
+- Simpan salinan backup projek dan semak kuota Firebase dari semasa ke semasa.

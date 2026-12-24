@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111318">
+  <title>MyNote</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="authView" class="auth-wrap">
+    <div class="auth-card">
+      <div class="brand-mark">✎</div>
+      <h1>MyNote</h1>
+      <p class="muted">Your notes, everywhere.</p>
+      <label>Email</label>
+      <input id="email" type="email" placeholder="you@example.com" autocomplete="email">
+      <label>Password</label>
+      <input id="password" type="password" placeholder="At least 6 characters" autocomplete="current-password">
+      <button id="loginBtn" class="primary">Log in</button>
+      <button id="signupBtn" class="secondary">Create account</button>
+      <p id="authMessage" class="message"></p>
+    </div>
+  </section>
+
+  <main id="appView" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark small">✎</span><span>MyNote</span></div>
+      <button id="newNoteBtn" class="new-note">＋ New note</button>
+      <div class="section-label">LIBRARY</div>
+      <button class="nav-item active" data-filter="all">▤ <span>All notes</span></button>
+      <button class="nav-item" data-filter="starred">☆ <span>Starred</span></button>
+      <div class="section-label folder-heading">FOLDERS <button id="addFolderBtn" title="Add folder">＋</button></div>
+      <div id="folderList"></div>
+      <div class="sidebar-bottom">
+        <div id="syncStatus" class="sync-status">● Connecting…</div>
+        <button id="logoutBtn" class="logout">Log out</button>
+      </div>
+    </aside>
+
+    <section class="notes-panel">
+      <div class="panel-top">
+        <div>
+          <div id="listTitle" class="panel-title">All notes</div>
+          <div id="noteCount" class="muted tiny">0 notes</div>
+        </div>
+        <input id="searchInput" class="search" placeholder="⌕  Search notes">
+      </div>
+      <div id="notesList" class="notes-list"></div>
+      <div id="emptyList" class="empty-state">No notes yet.<br>Start with a new note.</div>
+    </section>
+
+    <section class="editor-panel">
+      <div class="editor-toolbar">
+        <span id="saveStatus" class="muted tiny">Ready</span>
+        <div class="toolbar-actions">
+          <select id="moveFolder" title="Move to folder"><option value="">No folder</option></select>
+          <button id="starBtn" class="icon-btn" title="Star note">☆</button>
+          <button id="deleteBtn" class="icon-btn danger" title="Delete note">⌫</button>
+        </div>
+      </div>
+      <div id="editorEmpty" class="editor-empty">
+        <div class="empty-icon">✎</div>
+        <h2>Select a note</h2>
+        <p class="muted">Choose a note or create a new one.</p>
+      </div>
+      <div id="editor" class="editor hidden">
+        <input id="noteTitle" class="note-title" placeholder="Untitled">
+        <textarea id="noteBody" class="note-body" placeholder="Start writing…"></textarea>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
