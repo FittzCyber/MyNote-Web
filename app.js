@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-import { getFirestore, collection, doc, addDoc, setDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 /* 1) Replace the values below with your Firebase web app configuration. */
 const firebaseConfig = {
@@ -15,7 +15,7 @@ const firebaseConfig = {
 const configured = !firebaseConfig.apiKey.startsWith("PASTE_");
 const $ = id => document.getElementById(id);
 const authView=$("authView"), appView=$("appView");
-let auth, db, currentUser=null, notes=[], folders=[], selectedId=null, filter="all", selectedFolder=null, saveTimer=null, unsubscribeNotes=null, unsubscribeFolders=null;
+let auth, db, currentUser=null, notes=[], folders=[], selectedId=null, filter="all", selectedFolder=null, saveTimer=null, unsubscribeNotes=null, unsubscribeFolders=null, selectedNotes=[];
 
 function authMessage(msg){$("authMessage").textContent=msg}
 function setSync(msg, good=true){$("syncStatus").textContent=(good?"● ":"● ")+msg;$("syncStatus").style.color=good?"#8ecca8":"#ff9999"}
@@ -26,8 +26,67 @@ function formatDate(ts){const d=ts?.toDate?ts.toDate():new Date(ts||Date.now());
 function safeText(s){return (s||"").replace(/\s+/g," ").trim()}
 function visibleNotes(){let list=[...notes];if(filter==="starred")list=list.filter(n=>n.starred);if(selectedFolder)list=list.filter(n=>n.folderId===selectedFolder);const term=$("searchInput").value.toLowerCase();if(term)list=list.filter(n=>(n.title+" "+n.body).toLowerCase().includes(term));return list.sort((a,b)=>(b.updatedAt?.seconds||0)-(a.updatedAt?.seconds||0))}
 function renderNotes(){
-  const list=visibleNotes();$("notesList").innerHTML="";$("emptyList").classList.toggle("hidden",list.length>0);$("noteCount").textContent=`${list.length} ${list.length===1?"note":"notes"}`;
-  for(const n of list){const el=document.createElement("div");el.className="note-card"+(n.id===selectedId?" active":"");el.innerHTML=`<div class="note-card-title"></div><div class="note-card-preview"></div><div class="note-card-date">${formatDate(n.updatedAt)}</div>`;el.querySelector(".note-card-title").textContent=n.title||"Untitled";el.querySelector(".note-card-preview").textContent=safeText(n.body)||"No additional text";el.onclick=()=>selectNote(n.id);$("notesList").append(el)}
+  const list=visibleNotes();
+  $("notesList").innerHTML="";
+  $("emptyList").classList.toggle("hidden",list.length>0);
+  $("noteCount").textContent=`${list.length} ${list.length===1?"note":"notes"}`;
+
+  if(selectedNotes.length>0){
+    const bar=document.createElement("div");
+    bar.style.padding="10px";
+
+    const move=document.createElement("button");
+    move.textContent=`Move ${selectedNotes.length} selected notes`;
+    move.onclick=async()=>{
+      const choices=["No folder",...folders.map(f=>f.name)];
+      const choice=prompt("Move to:\n"+choices.map((x,i)=>`${i} = ${x}`).join("\n"));
+      if(choice===null)return;
+
+      const index=Number(choice);
+      if(!Number.isInteger(index)||index<0||index>=choices.length){
+        alert("Invalid choice");
+        return;
+      }
+
+      const folderId=index===0?"":folders[index-1].id;
+
+      for(const id of selectedNotes){
+        await updateDoc(doc(db,"users",auth.currentUser.uid,"notes",id),{folderId});
+      }
+
+      selectedNotes=[];
+      renderNotes();
+    };
+
+    bar.append(move);
+    $("notesList").append(bar);
+  }
+
+  for(const n of list){
+    const el=document.createElement("div");
+    el.className="note-card"+(n.id===selectedId?" active":"");
+
+    const check=document.createElement("input");
+    check.type="checkbox";
+    check.checked=selectedNotes.includes(n.id);
+    check.onchange=()=>{
+      if(check.checked){
+        if(!selectedNotes.includes(n.id))selectedNotes.push(n.id);
+      }else{
+        selectedNotes=selectedNotes.filter(id=>id!==n.id);
+      }
+      renderNotes();
+    };
+    check.onclick=e=>e.stopPropagation();
+
+    el.innerHTML=`<div class="note-card-title"></div><div class="note-card-preview"></div><div class="note-card-date">${formatDate(n.updatedAt)}</div>`;
+    el.prepend(check);
+    el.querySelector(".note-card-title").textContent=n.title||"Untitled";
+    el.querySelector(".note-card-preview").textContent=safeText(n.body)||"No additional text";
+    el.onclick=()=>selectNote(n.id);
+    $("notesList").append(el);
+  }
+
   $("listTitle").textContent=selectedFolder?(folders.find(f=>f.id===selectedFolder)?.name||"Folder"):(filter==="starred"?"Starred":"All notes");
 }
 function renderFolders(){
