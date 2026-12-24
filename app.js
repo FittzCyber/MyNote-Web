@@ -31,14 +31,85 @@ function renderNotes(){
   $("listTitle").textContent=selectedFolder?(folders.find(f=>f.id===selectedFolder)?.name||"Folder"):(filter==="starred"?"Starred":"All notes");
 }
 function renderFolders(){
-  $("folderList").innerHTML="";$("moveFolder").innerHTML='<option value="">No folder</option>';
-  for(const f of folders){const row=document.createElement("div");row.className="folder-row"+(selectedFolder===f.id?" active":"");row.innerHTML="<span>▰</span><span></span>";row.children[1].textContent=f.name;row.onclick=()=>{selectedFolder=f.id;filter="all";document.querySelectorAll(".nav-item").forEach(x=>x.classList.remove("active"));renderFolders();renderNotes()};$("folderList").append(row);const opt=document.createElement("option");opt.value=f.id;opt.textContent=f.name;$("moveFolder").append(opt)}
+  $("folderList").innerHTML="";
+  $("moveFolder").innerHTML='<option value="">No folder</option>';
+
+  for(const f of folders){
+    const row=document.createElement("div");
+    row.className="folder-row"+(selectedFolder===f.id?" active":"");
+
+    const icon=document.createElement("span");
+    icon.textContent="▰";
+
+    const label=document.createElement("span");
+    label.textContent=f.name;
+
+    const menu=document.createElement("button");
+    menu.type="button";
+    menu.textContent="⋮";
+    menu.title="Folder options";
+    menu.onclick=e=>{
+      e.stopPropagation();
+      handleFolderAction(f.id);
+    };
+
+    row.append(icon,label,menu);
+
+    row.onclick=()=>{
+      selectedFolder=f.id;
+      filter="all";
+      document.querySelectorAll(".nav-item").forEach(x=>x.classList.remove("active"));
+      renderFolders();
+      renderNotes();
+    };
+
+    $("folderList").append(row);
+
+    const opt=document.createElement("option");
+    opt.value=f.id;
+    opt.textContent=f.name;
+    $("moveFolder").append(opt);
+  }
 }
 function selectNote(id){selectedId=id;const n=notes.find(x=>x.id===id);if(!n)return;$("noteTitle").value=n.title||"";$("noteBody").value=n.body||"";$("moveFolder").value=n.folderId||"";$("starBtn").textContent=n.starred?"★":"☆";showEditor(true);renderNotes();if(innerWidth<=800)appView.classList.add("mobile-editor")}
 function clearEditor(){selectedId=null;$("noteTitle").value="";$("noteBody").value="";$("starBtn").textContent="☆";showEditor(false);renderNotes()}
 async function createNote(){if(!currentUser)return;const ref=await addDoc(collection(db,"users",currentUser.uid,"notes"),{title:"",body:"",folderId:"",starred:false,updatedAt:new Date()});const n={id:ref.id,title:"",body:"",folderId:"",starred:false,updatedAt:new Date()};notes.unshift(n);selectNote(ref.id);$("noteTitle").focus()}
 function queueSave(){if(!selectedId||!currentUser)return;$("saveStatus").textContent="Saving…";clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const n=notes.find(x=>x.id===selectedId);if(!n)return;n.title=$("noteTitle").value;n.body=$("noteBody").value;n.folderId=$("moveFolder").value;n.updatedAt=new Date();cache();renderNotes();try{await setDoc(doc(db,"users",currentUser.uid,"notes",selectedId),{title:n.title,body:n.body,folderId:n.folderId,starred:n.starred,updatedAt:new Date()},{merge:true});$("saveStatus").textContent="Saved"}catch(e){$("saveStatus").textContent="Saved on this device";setSync("Offline — changes queued",false)}},550)}
 async function addFolder(){const name=prompt("Folder name:");if(!name?.trim())return;const ref=await addDoc(collection(db,"users",currentUser.uid,"folders"),{name:name.trim(),createdAt:new Date()});folders.push({id:ref.id,name:name.trim()});renderFolders();cache()}
+async function handleFolderAction(folderId){
+  const action = prompt("Folder options:\n1 = Rename\n2 = Delete");
+
+  if(action === "1"){
+    const folder = folders.find(f => f.id === folderId);
+    if(!folder) return;
+
+    const newName = prompt("New folder name:", folder.name);
+    if(!newName || !newName.trim()) return;
+
+    await updateDoc(doc(db,"users",auth.currentUser.uid,"folders",folderId),{
+      name:newName.trim()
+    });
+
+  } else if(action === "2"){
+    const confirmDelete = confirm(
+      "Delete this folder? Notes inside will be moved to No folder."
+    );
+
+    if(!confirmDelete) return;
+
+    const affectedNotes = notes.filter(n => n.folderId === folderId);
+
+    for(const note of affectedNotes){
+      await updateDoc(doc(db,"users",auth.currentUser.uid,"notes",note.id),{
+        folderId:""
+      });
+    }
+
+    await deleteDoc(doc(db,"users",auth.currentUser.uid,"folders",folderId));
+
+    if(selectedFolder === folderId) selectedFolder = null;
+  }
+}
 async function deleteCurrent(){if(!selectedId||!confirm("Delete this note?"))return;const id=selectedId;await deleteDoc(doc(db,"users",currentUser.uid,"notes",id));notes=notes.filter(n=>n.id!==id);clearEditor();cache()}
 async function toggleStar(){const n=notes.find(x=>x.id===selectedId);if(!n)return;n.starred=!n.starred;$("starBtn").textContent=n.starred?"★":"☆";queueSave()}
 function startData(){
